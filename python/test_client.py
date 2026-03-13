@@ -7,7 +7,7 @@ This file is for unit tests. Where relevant, prefer to add e2e tests in e2e/*.py
 import pytest
 
 from copilot import CopilotClient, PermissionHandler, PermissionRequestResult, define_tool
-from copilot.types import ModelCapabilities, ModelInfo, ModelLimits, ModelSupports
+from copilot.types import GetAuthStatusResponse, ModelCapabilities, ModelInfo, ModelLimits, ModelSupports
 from e2e.testharness import CLI_PATH
 
 
@@ -480,3 +480,15 @@ class TestSessionConfigForwarding:
             assert captured["session.model.switchTo"]["modelId"] == "gpt-4.1"
         finally:
             await client.force_stop()
+
+class TestAuthStatusResponseSerialization:
+    def test_get_auth_status_response_to_dict_omits_null_optionals(self):
+        response = GetAuthStatusResponse(
+            isAuthenticated=False,
+            authType=None,
+            host=None,
+            login=None,
+            statusMessage=None,
+        )
+
+        assert response.to_dict() == {"isAuthenticated": False}
