@@ -59,6 +59,18 @@ export type AssistantMessageEvent = Extract<SessionEvent, { type: "assistant.mes
  * await session.disconnect();
  * ```
  */
+function normalizeTimeoutMs(timeout?: number | { ms?: number }): number {
+    if (typeof timeout === "number") {
+        return timeout;
+    }
+
+    if (typeof timeout === "object" && timeout !== null && typeof timeout.ms === "number") {
+        return timeout.ms;
+    }
+
+    return 60_000;
+}
+
 export class CopilotSession {
     private eventHandlers: Set<SessionEventHandler> = new Set();
     private typedEventHandlers: Map<SessionEventType, Set<(event: SessionEvent) => void>> =
@@ -156,9 +168,9 @@ export class CopilotSession {
      */
     async sendAndWait(
         options: MessageOptions,
-        timeout?: number
+        timeout?: number | { ms?: number }
     ): Promise<AssistantMessageEvent | undefined> {
-        const effectiveTimeout = timeout ?? 60_000;
+        const effectiveTimeout = normalizeTimeoutMs(timeout);
 
         let resolveIdle: () => void;
         let rejectWithError: (error: Error) => void;
