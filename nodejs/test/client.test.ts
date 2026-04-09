@@ -72,6 +72,45 @@ describe("CopilotClient", () => {
         );
     });
 
+    it("defaults session.create workingDirectory to client cwd", async () => {
+        const client = new CopilotClient({ cwd: "/tmp/project-root" });
+        const sendRequest = vi.fn(async (method: string, params: any) => {
+            if (method === "session.create") return { sessionId: params.sessionId };
+            throw new Error(`Unexpected method: ${method}`);
+        });
+        (client as any).connection = { sendRequest };
+
+        await client.createSession({ onPermissionRequest: approveAll });
+
+        expect(sendRequest).toHaveBeenCalledWith(
+            "session.create",
+            expect.objectContaining({ workingDirectory: "/tmp/project-root" })
+        );
+    });
+
+    it("defaults session.resume workingDirectory to client cwd", async () => {
+        const client = new CopilotClient({ cwd: "/tmp/project-root" });
+        const sendRequest = vi.fn(async (method: string, params: any) => {
+            if (method === "session.create") return { sessionId: params.sessionId };
+            if (method === "session.resume") return { sessionId: params.sessionId };
+            throw new Error(`Unexpected method: ${method}`);
+        });
+        (client as any).connection = { sendRequest };
+
+        const session = await client.createSession({ onPermissionRequest: approveAll });
+        await client.resumeSession(session.sessionId, {
+            onPermissionRequest: approveAll,
+        });
+
+        expect(sendRequest).toHaveBeenCalledWith(
+            "session.resume",
+            expect.objectContaining({
+                sessionId: session.sessionId,
+                workingDirectory: "/tmp/project-root",
+            })
+        );
+    });
+
     it("forwards clientName in session.resume request", async () => {
         const client = new CopilotClient();
         await client.start();
