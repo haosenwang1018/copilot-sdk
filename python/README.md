@@ -25,22 +25,29 @@ python chat.py
 
 ```python
 import asyncio
+
 from copilot import CopilotClient
+from copilot.generated.session_events import SessionEventType
 from copilot.session import PermissionHandler
+
 
 async def main():
     # Client automatically starts on enter and cleans up on exit
     async with CopilotClient() as client:
         # Create a session with automatic cleanup
-        async with await client.create_session(model="gpt-5") as session:
+        async with await client.create_session(
+            on_permission_request=PermissionHandler.approve_all,
+            model="gpt-5",
+        ) as session:
             # Wait for response using session.idle event
             done = asyncio.Event()
 
             def on_event(event):
-                if event.type.value == "assistant.message":
-                    print(event.data.content)
-                elif event.type.value == "session.idle":
-                    done.set()
+                match event.type:
+                    case SessionEventType.ASSISTANT_MESSAGE:
+                        print(event.data.content)
+                    case SessionEventType.SESSION_IDLE:
+                        done.set()
 
             session.on(on_event)
 
@@ -48,7 +55,9 @@ async def main():
             await session.send("What is 2+2?")
             await done.wait()
 
-asyncio.run(main())
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ### Manual Resource Management
