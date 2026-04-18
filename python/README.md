@@ -210,6 +210,88 @@ unsubscribe()
 - `session.foreground` - A session became the foreground session in TUI
 - `session.background` - A session is no longer the foreground session
 
+### System Message Customization
+
+Control the system prompt using `system_message` in session config:
+
+```python
+async with await client.create_session(
+    model="gpt-5",
+    on_permission_request=PermissionHandler.approve_all,
+    system_message={
+        "content": """
+<workflow_rules>
+- Always check for security vulnerabilities
+- Suggest performance improvements when applicable
+</workflow_rules>
+""",
+    },
+) as session:
+    ...
+```
+
+The SDK auto-injects environment context, tool instructions, and security guardrails. By default, your `content` is appended after SDK-managed sections. To replace the system prompt entirely or selectively customize sections, use `mode: "replace"` or `mode: "customize"`.
+
+#### Customize Mode
+
+Use `mode: "customize"` to selectively override individual sections of the prompt while preserving the rest:
+
+```python
+from copilot.session import SYSTEM_PROMPT_SECTIONS
+
+async with await client.create_session(
+    model="gpt-5",
+    on_permission_request=PermissionHandler.approve_all,
+    system_message={
+        "mode": "customize",
+        "sections": {
+            # Replace the tone/style section
+            "tone": {
+                "action": "replace",
+                "content": "Respond in a warm, professional tone. Be thorough in explanations.",
+            },
+            # Remove coding-specific rules
+            "code_change_rules": {"action": "remove"},
+            # Append to existing guidelines
+            "guidelines": {
+                "action": "append",
+                "content": "\n* Always cite data sources",
+            },
+        },
+        # Additional instructions appended after all sections
+        "content": "Focus on financial analysis and reporting.",
+    },
+) as session:
+    ...
+```
+
+Available section IDs: `identity`, `tone`, `tool_efficiency`, `environment_context`, `code_change_rules`, `guidelines`, `safety`, `tool_instructions`, `custom_instructions`, `last_instructions`. Use the `SYSTEM_PROMPT_SECTIONS` constant for descriptions of each section.
+
+Each section override supports four static actions:
+
+- **`replace`** — Replace the section content entirely
+- **`remove`** — Remove the section from the prompt
+- **`append`** — Add content after the existing section
+- **`prepend`** — Add content before the existing section
+
+In addition, Python supports transform callbacks: set `action` to a callable that receives the current section content and returns the new content.
+
+#### Replace Mode
+
+For full control (removes all guardrails), use `mode: "replace"`:
+
+```python
+async with await client.create_session(
+    model="gpt-5",
+    on_permission_request=PermissionHandler.approve_all,
+    system_message={
+        "mode": "replace",
+        "content": "You are a helpful assistant.",
+    },
+) as session:
+    ...
+```
+
 ### Tools
 
 Define tools with automatic JSON schema generation using the `@define_tool` decorator and Pydantic models:
